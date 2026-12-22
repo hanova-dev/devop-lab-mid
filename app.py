@@ -13,9 +13,17 @@ from flask import Flask, render_template, request
 import pipeline
 
 app = Flask(__name__)
-app.register_blueprint(pipeline.bp)  # live pipeline panel: /api/status, /api/run-tests, /api/demo/...
-# Where submissions are stored. Tests point this to a temporary file.
-app.config["DATA_FILE"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "submissions.json")
+
+# Both settings come from environment variables so the portal runs the same way everywhere.
+DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+PORT = int(os.environ.get("PORT", "5000"))
+app.config["DATA_FILE"] = os.path.join(DATA_DIR, "submissions.json")
+
+# The midterm GitHub Actions panel needs Git on the host, so containers switch it off.
+PANEL = os.environ.get("PIPELINE_PANEL", "1") == "1"
+app.config["PIPELINE_PANEL"] = PANEL
+if PANEL:
+    app.register_blueprint(pipeline.bp)
 
 REQUIRED_FIELDS = {
     "name": "Name",
@@ -54,6 +62,7 @@ def load_submissions():
 def save_submission(entry):
     submissions = load_submissions()
     submissions.append(entry)
+    os.makedirs(os.path.dirname(app.config["DATA_FILE"]), exist_ok=True)
     with open(app.config["DATA_FILE"], "w", encoding="utf-8") as f:
         json.dump(submissions, f, indent=2)
 
@@ -77,7 +86,7 @@ def index():
             })
             message = "Submission saved successfully."
             # Start the CI checks automatically (not while testing or inside CI itself).
-            if not app.config.get("TESTING") and not os.environ.get("GITHUB_ACTIONS"):
+            if PANEL and not app.config.get("TESTING") and not os.environ.get("GITHUB_ACTIONS"):
                 try:
                     pipeline.trigger_run()
                     message += " Checks started on GitHub Actions."
@@ -89,8 +98,16 @@ def index():
         message=message,
         form=request.form,
         submissions=load_submissions(),
+        panel=app.config["PIPELINE_PANEL"],
     ), status
 
 
+@app.route("/health")
+def health():
+    """Used by the Docker health check and the pipeline."""
+    load_submissions()  # fails if the data file cannot be read
+    return {"status": "ok"}
+
+
 if __name__ == "__main__":
-    app.run(port=5000)
+    app.run(host="0.0.0.0", port=PORT)

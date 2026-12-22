@@ -1,0 +1,31 @@
+jenkins:
+  systemMessage: "CSC418 DevOps Assignment 4 - FA23-BSE-029"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "fa23-bse-029"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+unclassified:
+  location:
+    url: "http://localhost:8081/"
+jobs:
+  - script: |
+      pipelineJob('fa23-bse-029-docker-pipeline') {
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/hanova-dev/devop-lab-mid.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+        triggers { githubPush() }
+      }

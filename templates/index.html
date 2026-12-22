@@ -65,12 +65,12 @@
 <header>
   <div>
     <h1>Assignment Submission Portal</h1>
-    <div class="sub">CSC418 DevOps Lab Mid · every push is tested automatically</div>
+    <div class="sub">CSC418 DevOps · every push is tested automatically</div>
   </div>
-  <span class="chip" id="conn">Connecting to GitHub…</span>
+  {% if panel %}<span class="chip" id="conn">Connecting to GitHub…</span>{% endif %}
 </header>
 
-<main>
+<main{% if not panel %} style="grid-template-columns:minmax(0,720px);justify-content:center"{% endif %}>
   <section>
     <div class="card">
       <h2>Submit an assignment</h2>
@@ -86,7 +86,7 @@
         <input id="title" name="title" value="{{ form.get('title', '') if errors else '' }}">
         <label for="url">Submission URL</label>
         <input id="url" name="url" placeholder="https://github.com/you/assignment" value="{{ form.get('url', '') if errors else '' }}">
-        <button class="primary" type="submit">Submit &amp; run checks</button>
+        <button class="primary" type="submit">{{ "Submit & run checks" if panel else "Submit" }}</button>
       </form>
     </div>
 
@@ -104,6 +104,7 @@
     </div>
   </section>
 
+  {% if panel %}
   <section class="card" id="panel">
     <h2>Pipeline checks</h2>
     <p class="hint">Live view of the latest GitHub Actions run and the report saved on this computer.</p>
@@ -128,8 +129,10 @@
     </div>
     <div id="note"></div>
   </section>
+  {% endif %}
 </main>
 
+{% if panel %}
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -212,5 +215,6 @@ $("btn-break").onclick = () => post("/api/demo/break", "Commit and push a defect
 $("btn-fix").onclick = () => post("/api/demo/fix", "Commit and push the fix to main?");
 refresh(); setInterval(refresh, 4000);
 </script>
+{% endif %}
 </body>
 </html>

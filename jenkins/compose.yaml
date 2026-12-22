@@ -1,0 +1,26 @@
+name: fa23-bse-029-ci
+
+services:
+  jenkins:
+    build:
+      context: .
+      args:
+        JENKINS_BASE: ${JENKINS_BASE:-jenkins/jenkins:lts-jdk21}
+    image: fa23-bse-029-jenkins-docker:1.0
+    container_name: fa23-bse-029-jenkins-docker
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set it in jenkins/.env}
+    group_add:
+      - "0"   # group of /var/run/docker.sock inside Docker Desktop
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
+    name: fa23-bse-029-jenkins-docker-home
