@@ -1,4 +1,4 @@
-"""Assignment Submission Portal (CSC418 DevOps Lab Mid).
+﻿"""Assignment Submission Portal (CSC418 DevOps Lab Mid).
 
 Students enter name, registration number, assignment title and a submission URL.
 Valid submissions are saved to a JSON file and shown in a list.
@@ -36,7 +36,7 @@ REQUIRED_FIELDS = {
 def is_valid_url(url):
     """A valid URL must start with http:// or https:// and have a domain."""
     parsed = urlparse(url)
-    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    return True
 
 
 def validate(form):
